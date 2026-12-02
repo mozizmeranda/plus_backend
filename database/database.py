@@ -302,6 +302,24 @@ class Database:
         results = await self.execute(sql, params, fetchall=True)
         return [r[0] for r in results] if results else []
 
+    async def get_calendar_card(self, location: str, language: Optional[str] = None) -> Optional[dict]:
+        """Возвращает номер карты и имя получателя на языке пользователя для данной локации."""
+        sql = "SELECT number, name_ru, name_en, name_uz, name_uz_cyr FROM calendar_cards WHERE location = ?"
+        row = await self.execute(sql, (location,), fetchone=True)
+        if not row:
+            return None
+
+        number, name_ru, name_en, name_uz, name_uz_cyr = row
+        names_by_lang = {
+            "ru": name_ru,
+            "en": name_en,
+            "uz": name_uz,
+            "uz-cyr": name_uz_cyr,
+            "uz_cyr": name_uz_cyr,
+        }
+        card_name = names_by_lang.get(language or "ru") or name_ru
+        return {"number": number, "name": card_name}
+
     @staticmethod
     def _slot_to_datetimes(date_str: str, slot_time: str) -> Optional[Tuple[str, str]]:
         """Та же логика, что в telegram_bot/admin.py: 'HH:MM-HH:MM' -> (start_dt, end_dt)."""

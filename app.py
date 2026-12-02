@@ -380,13 +380,19 @@ async def get_full_price_handler(body: models.GetFullPriceBody):
             )
 
         logger.info("Order created: order_id=%s telegram_id=%s", temporary_order_id, telegram_id)
+
+        user_lang = await db.get_user_language(telegram_id) if telegram_id else None
+        card = await db.get_calendar_card(location, user_lang)
+
         return JSONResponse(
             status_code=status.HTTP_200_OK,
             content={
                 "temporary_order_id": temporary_order_id,
                 "location": location,
                 "time_slot": summary_time_slot,
-                "price": total_price
+                "price": total_price,
+                "card_number": card["number"] if card else None,
+                "card_name": card["name"] if card else None,
             }
         )
 
