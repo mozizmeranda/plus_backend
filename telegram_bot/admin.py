@@ -122,7 +122,7 @@ async def admin_confirm(call: CallbackQuery, bot: Bot):
                     f"{t('payment_confirmed', lang)}\n"
                     f"{t('wait_us', lang)}\n"
                     f"<b>{get_yandex_maps_loc(lang, location)}</b>\n\n"
-                    f"{t('contact_location_admin', lang)} <b>{usernames.get(location, '@tennisplusss')}</b>"
+                    f"{t('contact_location_admin', lang)} <b>@{usernames.get(location, '@tennisplusss')}</b>"
                 ),
                 reply_markup=keyboard,
                 parse_mode="HTML",
