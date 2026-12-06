@@ -659,6 +659,14 @@ class Database:
         params = (booking_id, location, day, time_slot, telegram_id)
         await self.execute(sql, parameters=params, commit=True)
 
+    async def get_admin_id(self, location: str):
+        sql = "SELECT admin_id from calendar_cards WHERE location=?"
+        params = (location,)
+        data = await self.execute(sql, parameters=params, fetchone=True)
+        if not data:
+            return -1
+        return data[0]
+
     @serialized_transaction
     async def cancel_pending_by_order_id(self, temporary_order_id: str) -> None:
         """

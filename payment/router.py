@@ -87,16 +87,19 @@ async def send_photo_payment(
         filename = photo.filename or "receipt.jpg"
         input_file = BufferedInputFile(photo_bytes, filename=filename)
 
-        admin_chat_id = config.ADMIN_ID
+        admin_id = await db.get_admin_id(location=loc)
+        if admin_id == -1:
+            admin_id = config.ADMIN_ID
+
         await bot.send_photo(
-            chat_id=admin_chat_id,
+            chat_id=admin_id,
             photo=input_file,
             caption=caption,
             reply_markup=reply_markup,
             parse_mode="HTML"
         )
 
-        logger.info("Pending booking created and photo sent to admin for booking_id=%s", booking_id)
+        logger.info("Pending booking created and photo sent to admin for booking_id=%s and location=%s", booking_id, loc)
         await db.execute("DELETE FROM pending_table WHERE temporary_order_id=?", (booking_id, ), commit=True)
         return {"success": True, "message": "Фото принято и обрабатывается"}
 
