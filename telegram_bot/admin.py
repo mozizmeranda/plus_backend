@@ -57,6 +57,12 @@ texts = {
         "en": "If you have issues, contact admin",
         "uz": "Xatolik bo‘lsa, admin bilan bog‘laning",
         "uz-cyr": "Хатолик бўлса, админ билан боғланинг"
+    },
+    "contact_location_admin": {
+        "ru": "Для связи с администратором по этой локации обращайтесь к",
+        "en": "To contact the administrator for this location, please reach out to",
+        "uz": "Ushbu lokatsiya bo‘yicha administrator bilan bog‘lanish uchun murojaat qiling:",
+        "uz-cyr": "Ушбу локация бўйича администратор билан боғланиш учун мурожаат қилинг:"
     }
 }
 
@@ -65,6 +71,12 @@ yandex_maps = {
     "en": "📍 Location on Yandex Maps:",
     "uz": "📍 Yandex Xaritada joylashuv:",
     "uz-cyr": "📍 Яндекс Харитада жойлашув:"
+}
+
+usernames = {
+    "A": "tennisplusss",
+    "B": "tennisplusss",
+    "C": "zaynab_djalilova"
 }
 
 def get_yandex_maps_loc(language, location):
@@ -105,8 +117,15 @@ async def admin_confirm(call: CallbackQuery, bot: Bot):
 
             await bot.send_message(
                 chat_id=tg_id,
-                text=f"{text}\n\n{t('payment_confirmed', lang)}\n{t('wait_us', lang)}\n{get_yandex_maps_loc(lang, location)}",
+                text=(
+                    f"{text}\n\n"
+                    f"{t('payment_confirmed', lang)}\n"
+                    f"{t('wait_us', lang)}\n"
+                    f"<b>{get_yandex_maps_loc(lang, location)}</b>\n\n"
+                    f"{t('contact_location_admin', lang)} <b>{usernames.get(location, '@tennisplusss')}</b>"
+                ),
                 reply_markup=keyboard,
+                parse_mode="HTML",
                 link_preview_options={"is_disabled": True}
             )
             
@@ -129,12 +148,6 @@ async def admin_confirm(call: CallbackQuery, bot: Bot):
         logger.exception("Error in admin_confirm: %s", e)
         await call.answer(f"Ошибка при подтверждении: {e}", show_alert=True)
 
-
-usernames = {
-    "A": "tennisplusss",
-    "B": "tennisplusss",
-    "C": "zaynab_djalilova"
-}
 
 @router.callback_query(F.data.startswith("adm_no_"))
 async def admin_reject(call: CallbackQuery, bot: Bot):
