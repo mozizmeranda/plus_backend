@@ -62,10 +62,17 @@ start_h = env.int("SLOT_START_HOUR", default=6)
 end_h = env.int("SLOT_END_HOUR", default=24)
 step = env.int("SLOT_DURATION_HOURS", default=1)
 
-TIME_SLOTS: list[str] = [
-    f"{h:02d}:00-{(h + step) % 24:02d}:00"
-    for h in range(start_h, end_h, step)
-]
+
+def build_time_slots(start_hour: int, end_hour: int, step_hours: int = step) -> list[str]:
+    if end_hour == 0 and start_hour > 0:
+        end_hour = 24
+    return [
+        f"{h:02d}:00-{(h + step_hours) % 24:02d}:00"
+        for h in range(start_hour, end_hour, step_hours)
+    ]
+
+
+TIME_SLOTS: list[str] = build_time_slots(start_h, end_h, step)
 
 
 AUTH_KEY: str = env.str("AUTH_KEY")

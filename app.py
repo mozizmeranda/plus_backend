@@ -237,13 +237,15 @@ async def _get_free_slots_from_db(location: str, year: int, month: int, day: int
     day_str = str(day).zfill(2)
     date_str = f"{year}-{month_str}-{day_str}"
 
-    # Получаем список занятых слотов из bookings
+    # Получаем список занятых слотов и сетку слотов для этой локации
     data = await db.get_booked_slots(location, date_str)
     booked = data["slots"]
     max_quantity = data["max_quantity"]
+    location_slots = data["time_slots"]
 
     result = {}
-    for slot in config.TIME_SLOTS:
+
+    for slot in location_slots:
         # Считаем бронирования из таблицы bookings
         booked_count = booked.count(slot)
 

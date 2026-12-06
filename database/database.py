@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from functools import wraps
 import traceback
 from utils import notify_admin
-from config.config import courts
+from config.config import courts,  TIME_SLOTS, build_time_slots, start_h, end_h, step
 from datetime import date as date_type
 from zoneinfo import ZoneInfo
 from calendar_api.grid_utils import _build_cancelled_pairs, _build_grid
@@ -687,23 +687,23 @@ class Database:
 
     async def get_booked_slots(self, location: str, date_str: str) -> dict:
         """
-        Возвращает список занятых time_slot для данной локации и даты.
+        Возвращает список занятых time_slot и доступную сетку слотов для данной локации и даты.
         Учитывает как single_events, так и recurring_events (с учётом отмен).
-        Разбивает события любой длительности (в т.ч. многочасовые) на 1-часовые слоты из TIME_SLOTS.
+        Разбивает события любой длительности (в т.ч. многочасовые) на 1-часовые слоты
+        по часам работы локации (start_hour..end__hour из calendars, иначе дефолт из config).
         pending_table учитывается отдельно через db.pendings().
         """
-        from config.config import TIME_SLOTS
 
         calendar_id = location
         if not calendar_id:
             logger.warning("get_booked_slots: unknown location=%s", location)
-            return {"max_quantity": 1, "slots": []}
+            return {"max_quantity": 1, "slots": [], "time_slots": TIME_SLOTS}
 
         try:
             target_date = date_type.fromisoformat(date_str)
         except ValueError:
             logger.warning("get_booked_slots: invalid date_str=%s", date_str)
-            return {"max_quantity": 1, "slots": []}
+            return {"max_quantity": 1, "slots": [], "time_slots": TIME_SLOTS}
 
         from_str = f"{date_str} 00:00:00"
         to_str = f"{date_str} 23:59:59"
@@ -719,8 +719,15 @@ class Database:
 
         grid = _build_grid(active, cancelled_pairs, recurring, target_date, target_date)
 
-        row = await self.execute("SELECT max_events_per_hour FROM calendars WHERE id=?", (calendar_id,), fetchone=True)
+        row = await self.execute(
+            "SELECT max_events_per_hour, start_hour, end__hour FROM calendars WHERE id=?",
+            (calendar_id,),
+            fetchone=True,
+        )
         max_quantity = row[0] if row else courts.get(location, 1)
+        s_h = row[1] if row and row[1] is not None else start_h
+        e_h = row[2] if row and row[2] is not None else end_h
+        location_slots = build_time_slots(s_h, e_h, step)
 
         booked_slots = []
         for e in grid:
@@ -730,7 +737,7 @@ class Database:
             except Exception:
                 continue
 
-            for slot in TIME_SLOTS:
+            for slot in location_slots:
                 parts = slot.split("-")
                 s_start_str, s_end_str = parts[0], parts[1]
                 slot_start = datetime.fromisoformat(f"{date_str} {s_start_str}:00")
@@ -745,7 +752,8 @@ class Database:
 
         return {
             "max_quantity": max_quantity,
-            "slots": booked_slots
+            "slots": booked_slots,
+            "time_slots": location_slots,
         }
 
     # ---------------------------------------------------------

@@ -129,6 +129,13 @@ async def admin_confirm(call: CallbackQuery, bot: Bot):
         logger.exception("Error in admin_confirm: %s", e)
         await call.answer(f"Ошибка при подтверждении: {e}", show_alert=True)
 
+
+usernames = {
+    "A": "tennisplusss",
+    "B": "tennisplusss",
+    "C": "zaynab_djalilova"
+}
+
 @router.callback_query(F.data.startswith("adm_no_"))
 async def admin_reject(call: CallbackQuery, bot: Bot):
     try:
@@ -141,6 +148,7 @@ async def admin_reject(call: CallbackQuery, bot: Bot):
             await call.answer("Бронь не найдена или уже обработана!", show_alert=True)
             return
 
+        location = booking_data[0][1]
         tg_id = int(booking_data[0][4])
         lang = await db.get_lang(tg_id) or "ru"
         number = await db.get_number_by_id(tg_id) or "Неизвестно"
@@ -158,7 +166,7 @@ async def admin_reject(call: CallbackQuery, bot: Bot):
                 text=(
                     f"{text}\n\n"
                     f"{t('payment_rejected', lang)}❌\n"
-                    f"{t('contact_admin', lang)}: <b>@{ADMIN_TG_USERNAME}</b>"
+                    f"{t('contact_admin', lang)}: <b>@{usernames[location]}</b>"
                 ),
                 parse_mode="HTML"
             )
