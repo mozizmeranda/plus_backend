@@ -720,7 +720,7 @@ class Database:
         grid = _build_grid(active, cancelled_pairs, recurring, target_date, target_date)
 
         row = await self.execute(
-            "SELECT max_events_per_hour, start_hour, end__hour FROM calendars WHERE id=?",
+            "SELECT max_events_per_hour, start_hour, end_hour FROM calendars WHERE id=?",
             (calendar_id,),
             fetchone=True,
         )
